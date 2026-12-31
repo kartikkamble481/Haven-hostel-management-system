@@ -1,0 +1,56 @@
+{% extends "hostel/student_base.html" %}
+{% block title %}Payment status{% endblock %}
+{% block content %}
+{% include "hostel/_booking_stepper.html" with current_step=4 %}
+<section class="payment-status-page">
+  {% if payment.status == "verified" %}
+    <div class="success-orbit"><span>✓</span></div>
+    <div class="eyebrow"><span class="live-dot"></span> PAYMENT VERIFIED</div>
+    {% if payment.is_renewal %}
+      <h1>Thank you, {{ payment.booking.name }}. <span>Your renewal is confirmed.</span></h1>
+      <p>The hostel admin verified your renewal payment. Your stay has been extended.</p>
+    {% else %}
+      <h1>Thank you, {{ payment.booking.name }}. <span>Your payment is confirmed.</span></h1>
+      <p>Your payment has been checked by the hostel admin. Keep this receipt and visit the hostel to complete check-in by <strong>{{ visit_by|date:"d M Y" }}</strong> (within one week).</p>
+    {% endif %}
+  {% elif payment.status == "rejected" %}
+    <div class="eyebrow"><span class="live-dot"></span> PAYMENT NEEDS ATTENTION</div>
+    <h1>We could not verify <span>this payment.</span></h1>
+    <p>Contact the hostel office with your UPI transaction reference before making another payment.</p>
+  {% else %}
+    <div class="eyebrow"><span class="live-dot"></span> PAYMENT REFERENCE RECEIVED</div>
+    <h1>Thanks, {{ payment.booking.name }}. <span>We’re checking your payment.</span></h1>
+    <p>Your UPI reference has been sent to the hostel admin for manual verification. This is not a payment success confirmation, and your room is not confirmed yet.</p>
+  {% endif %}
+  <div class="payment-receipt-card">
+    <div class="payment-receipt-heading"><span>HOSTEL PAYMENT RECEIPT</span><strong>{% if payment.status == "verified" %}VERIFIED{% elif payment.status == "rejected" %}REVIEW REQUIRED{% else %}PENDING REVIEW{% endif %}</strong></div>
+    <div class="request-room-facts"><span>Student</span><strong>{{ payment.booking.name }} · {{ payment.booking.student_id }}</strong></div>
+    <div class="request-room-facts"><span>Room</span><strong>{{ payment.booking.room.number }}</strong></div>
+    <div class="request-room-facts"><span>Stay plan</span><strong>{{ payment.plan_months }} month{% if payment.plan_months != 1 %}s{% endif %} · {{ payment.discount_percent }}% off</strong></div>
+    <div class="request-room-facts"><span>Full plan total</span><strong>₹{{ payment.amount|floatformat:2 }}</strong></div>
+    <div class="request-room-facts"><span>{% if payment.status == "verified" %}Verified amount received{% else %}Amount submitted for verification{% endif %}</span><strong>₹{{ payment.amount_paid|floatformat:2 }}</strong></div>
+    {% if payment.outstanding_balance %}<div class="request-room-facts"><span>{% if payment.status == "verified" %}Balance due at check-in{% else %}Balance if payment is verified{% endif %}</span><strong>₹{{ payment.outstanding_balance|floatformat:2 }}</strong></div>{% endif %}
+    <div class="request-room-facts"><span>UPI transaction reference</span><strong>{{ payment.transaction_reference }}</strong></div>
+    <div class="request-room-facts"><span>Submitted</span><strong>{{ payment.submitted_at|date:"d M Y, h:i A" }}</strong></div>
+    {% if payment.status == "verified" and resident.checkout_date %}
+      <div class="request-room-facts"><span>Plan checkout date</span><strong>{{ resident.checkout_date|date:"d M Y" }}</strong></div>
+      <div class="request-room-facts"><span>Time remaining</span><strong>{% if days_until_checkout < 0 %}Past due{% elif days_until_checkout == 0 %}Today{% else %}{{ days_until_checkout }} day{% if days_until_checkout != 1 %}s{% endif %}{% endif %}</strong></div>
+    {% endif %}
+  </div>
+  {% if payment.status == "verified" and resident.departure_intent == "checkout" %}<p class="payment-email-note">Your checkout choice has been sent to the hostel admin. Your stay remains active until the admin records your checkout.</p>{% endif %}
+  {% if pending_renewal and payment.pk != pending_renewal.pk %}<p class="payment-email-note">A renewal payment is awaiting verification. <a class="text-link" href="{% url 'payment_status' pending_renewal.public_token %}">View its status</a>.</p>{% endif %}
+  {% if can_manage_departure %}
+    <div class="payment-receipt-card departure-choice-card">
+      <div class="eyebrow">YOUR STAY ENDS SOON</div>
+      <h2>What would you like to do?</h2>
+      <p>Choose to check out or renew your stay. Renewing lets you select a new plan and submit another UPI payment.</p>
+      <div class="request-actions">
+        <form method="post" action="{% url 'set_departure_intent' payment.public_token %}">{% csrf_token %}<button class="button button-outline" type="submit" name="departure_intent" value="checkout">I plan to check out</button></form>
+        <form method="post" action="{% url 'set_departure_intent' payment.public_token %}">{% csrf_token %}<button class="button button-dark" type="submit" name="departure_intent" value="renew">Renew and choose a plan <span>→</span></button></form>
+      </div>
+    </div>
+  {% endif %}
+  {% if payment.status == "verified" and not email_configured %}<p class="payment-email-note">Email receipts are not enabled yet. Keep this page as your receipt until the hostel email is configured.</p>{% endif %}
+  <a class="button button-dark" href="{% url 'choose_room' %}">Back to Haven Hostel <span>↗</span></a>
+</section>
+{% endblock %}

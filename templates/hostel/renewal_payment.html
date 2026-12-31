@@ -1,0 +1,48 @@
+{% extends "hostel/student_base.html" %}
+{% block title %}Renew your stay{% endblock %}
+{% block content %}
+<section class="payment-step-page">
+  <div class="eyebrow"><span class="live-dot"></span> RENEW YOUR STAY</div>
+  <h1>Choose your next <span>fee plan.</span></h1>
+  <p class="payment-step-intro">Room {{ room.number }} · current checkout date {{ resident.checkout_date|date:"d M Y" }}. Your new plan starts from the current checkout date, or today if it has passed.</p>
+  <div class="fees-section fee-management">
+    <div class="fees-heading">
+      <div><span class="fees-kicker"><span>₹</span> FEE MANAGEMENT</span><h2>Select a renewal plan.</h2><p>Admin verification is required before your checkout date is extended.</p></div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {% if plan_form.plan_months.errors %}<div class="form-errors">{{ plan_form.plan_months.errors }}</div>{% endif %}
+      <div class="fee-offer-grid fee-plan-grid">
+        {% for offer in fee_offers %}
+          <label class="fee-plan-option">
+            <input type="radio" name="plan_months" value="{{ offer.months }}" required {% if selected_plan == offer.months|stringformat:"s" %}checked{% endif %}>
+            <span class="fee-offer-card {% if offer.months == 6 %}fee-offer-featured{% endif %}">
+              {% if offer.months == 6 %}<span class="fee-popular">POPULAR</span>{% endif %}
+              <span class="fee-offer-top"><span><span class="fee-duration">{% if offer.months == 1 %}MONTHLY{% elif offer.months == 3 %}QUARTERLY{% elif offer.months == 6 %}HALF-YEAR{% else %}FULL-YEAR{% endif %}</span><strong class="fee-plan-title">{{ offer.months }} month{% if offer.months != 1 %}s{% endif %}</strong></span>{% if offer.discount %}<span class="fee-discount">{{ offer.discount }}% OFF</span>{% endif %}</span>
+              <span class="fee-total"><strong>₹{{ offer.total|floatformat:2 }}</strong>{% if offer.discount %}<del>₹{{ offer.regular_total|floatformat:2 }}</del>{% endif %}</span>
+              {% if offer.discount %}<span class="fee-saving">Save ₹{{ offer.savings|floatformat:2 }}</span>{% endif %}
+              <span class="fee-per-month"><span>Average / month</span><strong>₹{{ offer.per_month|floatformat:2 }}</strong></span>
+              <span class="fee-plan-select">Select this plan</span>
+            </span>
+          </label>
+        {% empty %}
+          <div class="fees-empty">This room's fee is not configured yet. Please contact the hostel office.</div>
+        {% endfor %}
+      </div>
+      {% if plan_form.payment_percent.errors %}<div class="form-errors">{{ plan_form.payment_percent.errors }}</div>{% endif %}
+      <div class="payment-choice-grid">
+        <label class="payment-choice-option">
+          <input type="radio" name="payment_percent" value="50" required {% if selected_payment_percent == "50" %}checked{% endif %}>
+          <span><strong>Pay 50% now</strong><small>Pay the remaining 50% at the hostel.</small></span>
+        </label>
+        <label class="payment-choice-option">
+          <input type="radio" name="payment_percent" value="100" required {% if selected_payment_percent == "100" %}checked{% endif %}>
+          <span><strong>Pay 100% now</strong><small>Complete the full plan payment online.</small></span>
+        </label>
+      </div>
+      {% if fee_offers %}<button class="button button-dark" type="submit">Continue to UPI payment <span>→</span></button>{% endif %}
+    </form>
+  </div>
+  <a class="text-link payment-back-link" href="{% url 'payment_status' previous_payment.public_token %}">← Back to payment status</a>
+</section>
+{% endblock %}

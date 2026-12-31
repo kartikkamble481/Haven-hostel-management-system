@@ -1,0 +1,83 @@
+{% extends "hostel/base.html" %}
+{% block title %}Payments{% endblock %}
+{% block breadcrumb %}Payments{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><div class="eyebrow"><span class="live-dot"></span> ADMIN PAYMENT RECORDS</div><h1>Payments, <span>at a glance.</span></h1><p class="page-subtitle">Review submitted UPI payments, verified amounts, and balances due at check-in.</p></div>
+  <a class="button button-dark" href="{% url 'add_payment' %}"><span class="button-plus">＋</span> Record payment</a>
+</section>
+<section class="payment-summary">
+  <article class="payment-summary-card"><span class="stat-label">Awaiting verification</span><strong>{{ pending_booking_payments.count }}</strong><span class="payment-summary-icon amber">◷</span></article>
+  <article class="payment-summary-card"><span class="stat-label">Verified payments</span><strong>{{ verified_booking_payments.count }}</strong><span class="payment-summary-icon mint">✓</span></article>
+  <article class="payment-summary-card"><span class="stat-label">Balances due at hostel</span><strong>{{ balance_due_payments.count }}</strong><span class="payment-summary-icon lilac">₹</span></article>
+</section>
+<section class="panel directory-panel payment-record-panel">
+  <div class="panel-heading"><div><div class="eyebrow">PENDING STUDENT PAYMENTS</div><h2>Awaiting verification <span class="heading-muted">({{ pending_booking_payments.count }})</span></h2></div></div>
+  {% if pending_booking_payments %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>STUDENT</th><th>ROOM / PLAN</th><th>PLAN TOTAL</th><th>SUBMITTED</th><th>UPI REFERENCE</th><th>STATUS</th><th>ACTION</th></tr></thead>
+      <tbody>{% for payment in pending_booking_payments %}
+        <tr>
+          <td><div class="person-cell"><div class="avatar avatar-color-{{ forloop.counter|add:'1' }}">{{ payment.booking.name|slice:":1"|upper }}</div><div><strong>{{ payment.booking.name }}</strong><small>{{ payment.booking.student_id }} · {{ payment.booking.email }}</small></div></div></td>
+          <td class="table-secondary">Room {{ payment.booking.room.number }}<br>{{ payment.plan_months }} month{% if payment.plan_months != 1 %}s{% endif %} · {{ payment.payment_percent }}% now</td>
+          <td class="table-secondary">₹{{ payment.amount|floatformat:2 }}<br><small>Paid claim: ₹{{ payment.amount_paid|floatformat:2 }}</small></td>
+          <td class="table-secondary">{{ payment.submitted_at|date:"d M Y, h:i A" }}</td>
+          <td class="table-secondary">{{ payment.transaction_reference }}</td>
+          <td><span class="status-pill status-pending">Pending verification</span></td>
+          <td><a class="button button-outline button-small" href="{% url 'admin:hostel_bookingpayment_changelist' %}?status__exact=submitted">Review ↗</a></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><strong>No payments are awaiting verification</strong><p>New student payment references will appear here.</p></div>
+  {% endif %}
+</section>
+<section class="panel directory-panel payment-record-panel">
+  <div class="panel-heading"><div><div class="eyebrow">VERIFIED STUDENT PAYMENTS</div><h2>Paid transactions <span class="heading-muted">({{ verified_booking_payments.count }})</span></h2></div></div>
+  {% if verified_booking_payments %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>STUDENT</th><th>ROOM / PLAN</th><th>PLAN TOTAL</th><th>RECEIVED</th><th>BALANCE DUE</th><th>UPI REFERENCE</th><th>ACTION</th></tr></thead>
+      <tbody>{% for payment in verified_booking_payments %}
+        <tr>
+          <td><div class="person-cell"><div class="avatar avatar-color-{{ forloop.counter|add:'1' }}">{{ payment.booking.name|slice:":1"|upper }}</div><div><strong>{{ payment.booking.name }}</strong><small>{{ payment.booking.student_id }} · {{ payment.booking.email }}</small></div></div></td>
+          <td class="table-secondary">Room {{ payment.booking.room.number }}<br>{{ payment.plan_months }} month{% if payment.plan_months != 1 %}s{% endif %} · {{ payment.payment_percent }}% upfront{% if payment.is_renewal %} · renewal{% endif %}</td>
+          <td class="table-secondary">₹{{ payment.amount|floatformat:2 }}<br><small>{{ payment.discount_percent }}% discount</small></td>
+          <td class="table-secondary">₹{{ payment.amount_paid|floatformat:2 }}<br>{{ payment.verified_at|date:"d M Y" }}</td>
+          <td>{% if payment.outstanding_balance %}<span class="status-pill status-pending">₹{{ payment.outstanding_balance|floatformat:2 }} due</span>{% if payment.balance_paid %}<small class="table-secondary">Partial balance recorded</small>{% endif %}{% else %}<span class="status-pill status-open">Paid in full</span>{% endif %}</td>
+          <td class="table-secondary">{{ payment.transaction_reference }}</td>
+          <td>{% if payment.outstanding_balance %}<form method="post" action="{% url 'mark_balance_paid' payment.pk %}">{% csrf_token %}<button class="button button-outline button-small" type="submit">Record balance paid</button></form>{% else %}<span class="table-secondary">Complete</span>{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><strong>No verified student payments yet</strong><p>Verified payment records will appear here.</p></div>
+  {% endif %}
+</section>
+<section class="payment-summary">
+  <article class="payment-summary-card"><span class="stat-label">Collected</span><strong>₹{{ paid_total|floatformat:0 }}</strong><span class="payment-summary-icon mint">↗</span></article>
+  <article class="payment-summary-card"><span class="stat-label">Pending</span><strong>₹{{ pending_total|floatformat:0 }}</strong><span class="payment-summary-icon amber">◷</span></article>
+  <article class="payment-summary-card"><span class="stat-label">Payment records</span><strong>{{ payments|length }}</strong><span class="payment-summary-icon lilac">▤</span></article>
+</section>
+<section class="panel directory-panel">
+  <div class="panel-heading"><div><div class="eyebrow">MONTHLY FEE ENTRIES</div><h2>Manual payment history</h2></div></div>
+  {% if payments %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>RESIDENT</th><th>BILLING MONTH</th><th>AMOUNT</th><th>PAID ON</th><th>STATUS</th></tr></thead>
+        <tbody>
+          {% for payment in payments %}
+            <tr>
+              <td><div class="person-cell"><div class="avatar avatar-color-{{ forloop.counter|add:'1' }}">{{ payment.resident.name|slice:":1"|upper }}</div><div><strong>{{ payment.resident.name }}</strong><small>{{ payment.resident.student_id }}</small></div></div></td>
+              <td class="table-secondary">{{ payment.month_label }}</td><td class="amount-cell">₹{{ payment.amount|floatformat:2 }}</td>
+              <td class="table-secondary">{% if payment.paid_on %}{{ payment.paid_on|date:"d M Y" }}{% else %}—{% endif %}</td>
+              <td>{% if payment.status == "paid" %}<span class="status-pill status-open">Paid</span>{% else %}<span class="status-pill status-pending">Pending</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon">₹</span><strong>No payments recorded yet</strong><p>Your fee records will show up here once you add the first one.</p><a class="button button-dark button-small" href="{% url 'add_payment' %}">Record first payment</a></div>
+  {% endif %}
+</section>
+{% endblock %}

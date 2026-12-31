@@ -1,0 +1,106 @@
+{% extends "hostel/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow"><span class="live-dot"></span> YOUR HOSTEL AT A GLANCE</div>
+    <h1>A good day starts <span>at home.</span></h1>
+    <p class="page-subtitle">Here’s what’s happening around your hostel today.</p>
+  </div>
+  <a class="button button-dark" href="{% url 'add_resident' %}"><span class="button-plus">＋</span> Add resident</a>
+</section>
+
+{% if pending_requests %}
+<a class="request-alert" href="{% url 'booking_requests' %}">
+  <span class="request-alert-icon">✉</span>
+  <span><strong>{{ pending_requests }} room {% if pending_requests == 1 %}request{% else %}requests{% endif %} need{% if pending_requests == 1 %}s{% endif %} your review</strong><small>Review student room selections and confirm a bed.</small></span>
+  <span class="request-alert-link">Review requests →</span>
+</a>
+{% endif %}
+
+<section class="stats-grid" aria-label="Hostel summary">
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-label">Active residents</span><span class="stat-icon mint">♙</span></div>
+    <div class="stat-value">{{ resident_count }}</div>
+    <div class="stat-foot"><span class="stat-note">Currently checked in</span></div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-label">Rooms in your hostel</span><span class="stat-icon lilac">▦</span></div>
+    <div class="stat-value">{{ room_count }}</div>
+    <div class="stat-foot"><span class="stat-note">{{ total_beds }} total beds</span></div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-label">Occupancy rate</span><span class="stat-icon amber">◌</span></div>
+    <div class="stat-value">{{ occupancy_percent }}<small>%</small></div>
+    <div class="stat-foot"><span class="stat-note">{{ occupied_beds }} of {{ total_beds }} beds filled</span></div>
+  </article>
+  <article class="stat-card stat-card-dark">
+    <div class="stat-top"><span class="stat-label">Collected this month</span><span class="stat-icon dark-icon">₹</span></div>
+    <div class="stat-value"><small>₹</small>{{ collected|floatformat:0 }}</div>
+    <div class="stat-foot"><span class="stat-note dark-note">Outstanding ₹{{ outstanding|floatformat:0 }}</span></div>
+    <span class="stat-decoration"></span>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="panel room-panel">
+    <div class="panel-heading">
+      <div><div class="eyebrow">YOUR SPACE</div><h2>Room occupancy</h2></div>
+      <a class="text-link" href="{% url 'rooms' %}">All rooms <span>↗</span></a>
+    </div>
+    {% if rooms %}
+      <div class="room-list">
+        {% for room in rooms %}
+          <div class="room-row">
+            <div class="room-badge">R{{ room.number }}</div>
+            <div class="room-info"><strong>Room {{ room.number }}</strong><span>{{ room.get_room_type_display }}</span></div>
+            <div class="room-capacity"><div class="capacity-track"><span style="width:{% widthratio room.occupied_beds room.capacity 100 %}%"></span></div><small>{{ room.occupied_beds }}/{{ room.capacity }} beds</small></div>
+            {% if room.available_beds %}<span class="status-pill status-open">Available</span>{% else %}<span class="status-pill status-full">Full</span>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state compact-empty"><span class="empty-icon">▦</span><strong>No rooms yet</strong><p>Add your first room to see occupancy here.</p><a class="text-link" href="{% url 'add_room' %}">Add a room ↗</a></div>
+    {% endif %}
+  </article>
+
+  <article class="panel collection-panel">
+    <div class="panel-heading">
+      <div><div class="eyebrow">FEE OVERVIEW</div><h2>{{ current_month|date:"F" }} collections</h2></div>
+      <span class="panel-icon">↗</span>
+    </div>
+    <div class="collection-amount">₹{{ collected|floatformat:0 }}</div>
+    <p class="muted-copy">Payments received this month</p>
+    <div class="collection-bar"><span style="width:{{ collection_percent }}%"></span></div>
+    <div class="collection-legend"><span><i class="legend-dot green"></i>Collected</span><strong>₹{{ outstanding|floatformat:0 }} <small>pending</small></strong></div>
+    <a class="button button-outline button-full" href="{% url 'payments' %}">View payments <span>→</span></a>
+  </article>
+</section>
+
+<section class="panel residents-panel">
+  <div class="panel-heading">
+    <div><div class="eyebrow">THE PEOPLE WHO MAKE IT HOME</div><h2>Recent residents</h2></div>
+    <a class="text-link" href="{% url 'residents' %}">View directory <span>↗</span></a>
+  </div>
+  {% if recent_residents %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>RESIDENT</th><th>STUDENT ID</th><th>ROOM</th><th>CHECKED IN</th><th>STATUS</th></tr></thead>
+        <tbody>
+          {% for resident in recent_residents %}
+            <tr>
+              <td><div class="person-cell"><div class="avatar avatar-color-{{ forloop.counter|add:'1' }}">{{ resident.name|slice:":1"|upper }}</div><strong>{{ resident.name }}</strong></div></td>
+              <td class="table-secondary">{{ resident.student_id }}</td>
+              <td>{% if resident.room %}<span class="room-chip">Room {{ resident.room.number }}</span>{% else %}<span class="table-secondary">Unassigned</span>{% endif %}</td>
+              <td class="table-secondary">{{ resident.check_in|date:"d M Y" }}</td>
+              <td><span class="status-pill status-open">Active</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon">♙</span><strong>Your resident directory is ready</strong><p>Add residents to keep check-ins and room assignments in one place.</p><a class="button button-dark button-small" href="{% url 'add_resident' %}">Add first resident</a></div>
+  {% endif %}
+</section>
+{% endblock %}

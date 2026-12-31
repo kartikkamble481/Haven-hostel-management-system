@@ -1,0 +1,50 @@
+{% extends "hostel/student_base.html" %}
+{% block title %}Choose a room{% endblock %}
+{% block content %}
+<section class="booking-intro">
+  {% include "hostel/_booking_stepper.html" with current_step=1 %}
+  <div class="booking-intro-heading">
+    <div class="eyebrow"><span class="live-dot"></span> STEP 1 OF 4 · ROOM SELECTION</div>
+    <h1>Choose a <span>room.</span></h1>
+    <p>Select an available room. Next, you’ll add your details.</p>
+    <span class="booking-availability">{{ available_room_count }} rooms with available beds</span>
+  </div>
+</section>
+
+<section class="student-floorplan-section" id="floor-plan">
+  <div class="section-title-row">
+    <div><div class="eyebrow">STEP 1 · PICK YOUR ROOM</div><h2>Choose from the floor plan.</h2><p>Select any available room to continue to student details.</p></div>
+    <div class="map-legend"><span><i class="legend-square legend-available"></i>Available</span><span><i class="legend-square legend-pending"></i>Under review</span><span><i class="legend-square legend-full"></i>Full</span></div>
+  </div>
+
+  <div class="floorplan-card">
+    <div class="floorplan-header"><div><span class="floorplan-kicker">GROUND FLOOR</span><strong>Residence wing</strong></div><span class="floorplan-compass">N <b>↑</b></span></div>
+    <div class="floorplan-stage">
+      <div class="floorplan-grid" aria-label="Hostel room map">
+        {% for room in rooms %}
+          {% if room.available_beds %}
+            <a class="room-tile room-tile-available" href="{% url 'request_room' room.pk %}" aria-label="Select Room {{ room.number }}, {{ room.available_beds }} beds available">
+              <span class="room-tile-door"></span><span class="room-tile-light"></span><span class="room-furniture"><i></i><i></i><i></i><i></i></span><strong>{{ room.number }}</strong><small>{{ room.available_beds }} bed{% if room.available_beds != 1 %}s{% endif %} free</small>
+            </a>
+          {% elif room.pending_beds %}
+            <div class="room-tile room-tile-pending" aria-label="Room {{ room.number }}, requests under review">
+              <span class="room-tile-door"></span><span class="room-tile-light"></span><span class="room-furniture"><i></i><i></i><i></i><i></i></span><strong>{{ room.number }}</strong><small>Under review</small>
+            </div>
+          {% else %}
+            <div class="room-tile room-tile-full" aria-label="Room {{ room.number }}, full">
+              <span class="room-tile-door"></span><span class="room-tile-light"></span><span class="room-furniture"><i></i><i></i><i></i><i></i></span><strong>{{ room.number }}</strong><small>Fully booked</small>
+            </div>
+          {% endif %}
+        {% empty %}
+          <div class="floorplan-empty">Rooms are being prepared. Please check back soon.</div>
+        {% endfor %}
+      </div>
+      <div class="floorplan-corridor"><span>✦</span> CENTRAL CORRIDOR <span>✦</span></div>
+      <div class="floorplan-amenity-dock">
+        {% for space in spaces %}<div class="floorplan-amenity"><span>{{ space.icon }}</span><strong>{{ space.name }}</strong></div>{% endfor %}
+      </div>
+    </div>
+    <div class="floorplan-foot"><span>↗ Select an available room to request a bed</span><span>{{ rooms|length }} rooms · {{ total_beds }} beds · 4 students per room</span></div>
+  </div>
+</section>
+{% endblock %}

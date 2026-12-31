@@ -1,0 +1,40 @@
+{% extends "hostel/base.html" %}
+{% block title %}Residents{% endblock %}
+{% block breadcrumb %}Residents{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><div class="eyebrow"><span class="live-dot"></span> PEOPLE & STAYS</div><h1>Your resident <span>directory.</span></h1><p class="page-subtitle">Everyone who makes your hostel feel like home.</p></div>
+  <a class="button button-dark" href="{% url 'add_resident' %}"><span class="button-plus">＋</span> Add resident</a>
+</section>
+<section class="panel directory-panel">
+  <div class="panel-heading directory-heading">
+    <div><div class="eyebrow">ALL RESIDENTS</div><h2>{{ residents|length }} <span class="heading-muted">people</span></h2></div>
+    <form class="search-form" method="get">
+      <span aria-hidden="true">⌕</span>
+      <input type="search" name="q" value="{{ query }}" placeholder="Search residents..." aria-label="Search residents">
+      {% if query %}<a class="clear-search" href="{% url 'residents' %}" aria-label="Clear search">×</a>{% endif %}
+    </form>
+  </div>
+  {% if residents %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>RESIDENT</th><th>STUDENT ID</th><th>COURSE</th><th>ROOM</th><th>CHECKED IN</th><th>PLAN / CHECKOUT</th><th>STATUS</th></tr></thead>
+        <tbody>
+          {% for resident in residents %}
+            <tr>
+              <td><div class="person-cell"><div class="avatar avatar-color-{{ forloop.counter|add:'1' }}">{{ resident.name|slice:":1"|upper }}</div><div><strong>{{ resident.name }}</strong><small>{{ resident.email|default:"No email added" }}</small></div></div></td>
+              <td class="table-secondary">{{ resident.student_id }}</td><td class="table-secondary">{{ resident.course|default:"—" }}</td>
+              <td>{% if resident.room %}<span class="room-chip">Room {{ resident.room.number }}</span>{% else %}<span class="table-secondary">Unassigned</span>{% endif %}</td>
+              <td class="table-secondary">{{ resident.check_in|date:"d M Y" }}</td>
+              <td class="table-secondary">{% if resident.plan_months %}{{ resident.plan_months }} months{% else %}—{% endif %}<br>{% if resident.checkout_date %}<strong>{{ resident.checkout_date|date:"d M Y" }}</strong>{% else %}No date recorded{% endif %}{% if resident.departure_intent %}<br><small>{{ resident.get_departure_intent_display }}</small>{% endif %}</td>
+              <td>{% if resident.is_active %}<span class="status-pill status-open">Active</span>{% else %}<span class="status-pill status-muted">Checked out</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon">⌕</span><strong>{% if query %}No residents found{% else %}No residents just yet{% endif %}</strong><p>{% if query %}Try another name, student ID, or course.{% else %}Your resident directory is ready when you are.{% endif %}</p>{% if not query %}<a class="button button-dark button-small" href="{% url 'add_resident' %}">Add first resident</a>{% endif %}</div>
+  {% endif %}
+</section>
+{% endblock %}

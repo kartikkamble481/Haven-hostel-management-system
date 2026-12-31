@@ -1,0 +1,56 @@
+{% extends "hostel/student_base.html" %}
+{% block title %}UPI payment{% endblock %}
+{% block content %}
+{% include "hostel/_booking_stepper.html" with current_step=3 %}
+<section class="payment-step-page">
+  <div class="eyebrow"><span class="live-dot"></span> STEP 3 OF 4 · PAY BY UPI</div>
+  <h1>Complete your <span>payment.</span></h1>
+  <p class="payment-step-intro">Scan with any UPI app and enter the exact amount shown below.</p>
+  <div class="upi-payment-layout">
+    <aside class="upi-amount-card">
+      <span class="fee-duration">YOUR SELECTED PLAN</span>
+      <h2>Room {{ room.number }} · {{ offer.months }} month{% if offer.months != 1 %}s{% endif %}</h2>
+      <div class="upi-payment-total">₹{{ amount_due|floatformat:2 }}</div>
+      <div class="request-room-facts"><span>Monthly room fee</span><strong>₹{{ room.monthly_fee|floatformat:0 }}</strong></div>
+      <div class="request-room-facts"><span>Plan discount</span><strong>{{ offer.discount }}% · save ₹{{ offer.savings|floatformat:0 }}</strong></div>
+      <div class="request-room-facts"><span>Full plan total</span><strong>₹{{ offer.total|floatformat:2 }}</strong></div>
+      <div class="request-room-facts"><span>Paying now</span><strong>{{ payment_percent }}% · ₹{{ amount_due|floatformat:2 }}</strong></div>
+      <div class="request-room-facts"><span>Balance at check-in</span><strong>₹{{ balance_due|floatformat:2 }}</strong></div>
+      <p class="request-approval-note">The bed is confirmed after admin verification of this payment. The balance is due at check-in when you select the 50% option.</p>
+    </aside>
+    <div class="panel upi-instructions">
+      {% if qr_data_uri %}
+        <h2>Pay by QR or UPI app.</h2>
+        <p class="payment-step-intro">Use Google Pay, PhonePe, Paytm, or another UPI app.</p>
+        <div class="upi-qr-wrap"><img src="{{ qr_data_uri }}" alt="Hostel UPI payment QR code for ₹{{ amount_due|floatformat:2 }}"></div>
+        <div class="upi-app-options" aria-label="Supported UPI apps">
+          <span>Google Pay</span><span>PhonePe</span><span>Paytm</span><span>Other UPI apps</span>
+        </div>
+        <a class="button button-outline upi-open-app" href="{{ upi_payment_uri }}">Open UPI app <span>↗</span></a>
+        <h2>After paying, submit your reference.</h2>
+        <ol class="upi-steps">
+          <li>Scan the QR or open your UPI app and pay exactly <strong>₹{{ amount_due|floatformat:2 }}</strong>.</li>
+          <li>Copy the UPI transaction ID / UTR from your payment receipt.</li>
+        </ol>
+        <form method="post" class="upi-reference-form">
+          {% csrf_token %}
+          {% if reference_form.non_field_errors %}<div class="form-errors">{{ reference_form.non_field_errors }}</div>{% endif %}
+          <div class="form-field">
+            {{ reference_form.transaction_reference.label_tag }}
+            {{ reference_form.transaction_reference }}
+            {% for error in reference_form.transaction_reference.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+          <button class="button button-dark" type="submit">Submit payment reference <span>→</span></button>
+        </form>
+      {% else %}
+        <div class="upi-qr-pending"><span>₹</span><h2>UPI ID is not configured yet.</h2><p>A working payment QR needs the hostel's recipient UPI ID. Set the <code>HOSTEL_UPI_ID</code> environment variable before accepting payments. No payment or booking will be marked successful until the transaction is verified.</p></div>
+      {% endif %}
+      <div class="card-payment-unavailable">
+        <strong>Debit card</strong>
+        <span>Card payments need a configured payment gateway. For now, pay by UPI QR or a supported UPI app.</span>
+      </div>
+    </div>
+  </div>
+  <a class="text-link payment-back-link" href="{% url 'request_room' room.pk %}">← Change details or fee plan</a>
+</section>
+{% endblock %}

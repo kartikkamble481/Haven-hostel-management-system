@@ -1,0 +1,86 @@
+{% extends "hostel/student_base.html" %}
+{% block title %}Request Room {{ room.number }}{% endblock %}
+{% block content %}
+{% include "hostel/_booking_stepper.html" with current_step=2 %}
+<section class="request-page-heading">
+  <a class="text-link" href="{% url 'choose_room' %}">← Back to floor plan</a>
+  <div class="eyebrow"><span class="live-dot"></span> STEP 2 OF 4 · YOUR DETAILS &amp; FEE PLAN</div>
+  <h1>Your <span>details.</span></h1>
+  <p>Room {{ room.number }} · {{ room.available_beds }} bed{% if room.available_beds != 1 %}s{% endif %} available · {{ room.get_room_type_display }}</p>
+</section>
+<section class="room-request-layout">
+  <aside class="request-room-card">
+    <div class="request-room-illustration"><div class="request-room-window"></div><div class="request-room-bed"></div><div class="request-room-plant">♣</div></div>
+    <div class="eyebrow">YOUR PICK</div>
+    <h2>Room {{ room.number }}</h2>
+    <div class="request-room-facts"><span>Sharing</span><strong>{{ room.get_room_type_display }}</strong></div>
+    <div class="request-room-facts"><span>Open beds</span><strong>{{ room.available_beds }} of {{ room.capacity }}</strong></div>
+    <div class="request-room-facts"><span>Fee per student / month</span><strong>{% if room.monthly_fee %}₹{{ room.monthly_fee|floatformat:0 }}{% else %}Ask the hostel team{% endif %}</strong></div>
+    <p class="request-approval-note">A room request is saved after you submit your UPI reference. Selecting a room alone does not hold a bed.</p>
+  </aside>
+  <div class="panel request-form-panel">
+    <div class="eyebrow">STUDENT DETAILS</div><h2>Let’s get to know you.</h2><p>Share your details and choose a stay plan before continuing to payment.</p>
+    <form method="post" class="request-form" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        {% for field in form %}
+          <div class="form-field {% if field.name == 'email' or field.name == 'course' %}field-wide{% endif %}">
+            {{ field.label_tag }}{{ field }}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="fees-section fee-management request-fee-management">
+        <div class="fees-heading">
+          <div><span class="fees-kicker"><span>₹</span> FEE MANAGEMENT</span><h2>Choose your stay plan.</h2><p>One month at the regular rate, or save with a longer plan.</p></div>
+        </div>
+        {% if plan_form.plan_months.errors %}<div class="form-errors">{{ plan_form.plan_months.errors }}</div>{% endif %}
+        <div class="fee-offer-grid fee-plan-grid">
+          {% for offer in fee_offers %}
+            <label class="fee-plan-option">
+              <input type="radio" name="plan_months" value="{{ offer.months }}" required {% if selected_plan == offer.months|stringformat:"s" %}checked{% endif %}>
+              <span class="fee-offer-card {% if offer.months == 6 %}fee-offer-featured{% endif %}">
+                {% if offer.months == 6 %}<span class="fee-popular">POPULAR</span>{% endif %}
+                <span class="fee-offer-top"><span><span class="fee-duration">{% if offer.months == 1 %}MONTHLY{% elif offer.months == 3 %}QUARTERLY{% elif offer.months == 6 %}HALF-YEAR{% else %}FULL-YEAR{% endif %}</span><strong class="fee-plan-title">{{ offer.months }} month{% if offer.months != 1 %}s{% endif %}</strong></span>{% if offer.discount %}<span class="fee-discount">{{ offer.discount }}% OFF</span>{% endif %}</span>
+                <span class="fee-total"><strong>₹{{ offer.total|floatformat:0 }}</strong>{% if offer.discount %}<del>₹{{ offer.regular_total|floatformat:0 }}</del>{% endif %}</span>
+                {% if offer.discount %}<span class="fee-saving">Save ₹{{ offer.savings|floatformat:0 }}</span>{% endif %}
+                <span class="fee-per-month"><span>Average / month</span><strong>₹{{ offer.per_month|floatformat:0 }}</strong></span>
+                <span class="fee-plan-select">Select this plan</span>
+              </span>
+            </label>
+          {% empty %}
+            <div class="fees-empty">This room's fee is not configured yet. Please contact the hostel office.</div>
+          {% endfor %}
+        </div>
+        {% if plan_form.payment_percent.errors %}<div class="form-errors">{{ plan_form.payment_percent.errors }}</div>{% endif %}
+        <div class="payment-choice-grid">
+          <label class="payment-choice-option">
+            <input type="radio" name="payment_percent" value="50" required {% if selected_payment_percent == "50" %}checked{% endif %}>
+            <span><strong>Pay 50% now</strong><small>Pay the remaining 50% when you check in.</small></span>
+          </label>
+          <label class="payment-choice-option">
+            <input type="radio" name="payment_percent" value="100" required {% if selected_payment_percent == "100" %}checked{% endif %}>
+            <span><strong>Pay 100% now</strong><small>Complete the full plan payment online.</small></span>
+          </label>
+        </div>
+      </div>
+      {% if fee_offers %}<button class="button button-dark" type="submit">Continue to UPI payment <span>→</span></button>{% endif %}
+      <small class="privacy-note">Your request is saved after you submit your UPI transaction reference.</small>
+    </form>
+  </div>
+</section>
+<section class="request-disclosures" aria-label="Additional room information">
+  <details class="booking-disclosure">
+    <summary><span>Hostel rules &amp; regulations</span><small>Read before sending your request</small></summary>
+    <div class="rules-grid booking-rules-grid">
+      <article class="rule-card"><span class="rule-number">01</span><div><strong>Respect quiet hours</strong><p>Keep music and calls low during posted quiet hours.</p></div></article>
+      <article class="rule-card"><span class="rule-number">02</span><div><strong>Keep shared spaces tidy</strong><p>Leave the mess, kitchen, gym, lab and common areas clean.</p></div></article>
+      <article class="rule-card"><span class="rule-number">03</span><div><strong>Check in your visitors</strong><p>Follow the hostel visitor procedure and never share access keys.</p></div></article>
+      <article class="rule-card"><span class="rule-number">04</span><div><strong>Follow mess timings</strong><p>Check the meal schedule and help reduce food waste.</p></div></article>
+      <article class="rule-card"><span class="rule-number">05</span><div><strong>Look after your room</strong><p>Respect roommates’ belongings and report damage to the office.</p></div></article>
+      <article class="rule-card"><span class="rule-number">06</span><div><strong>Wait for approval</strong><p>Your room request is not confirmed until approved by the hostel team.</p></div></article>
+    </div>
+  </details>
+</section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "hostel/base.html" %}
+{% block title %}Rooms & beds{% endblock %}
+{% block breadcrumb %}Rooms & beds{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><div class="eyebrow"><span class="live-dot"></span> YOUR SPACE, WELL MANAGED</div><h1>Rooms & <span>beds.</span></h1><p class="page-subtitle">{{ occupied_beds }} occupied · {{ pending_beds }} requested · {{ total_beds }} total beds.</p></div>
+  <a class="button button-outline" href="{% url 'choose_room' %}">Preview student floor plan <span>↗</span></a>
+  <a class="button button-dark" href="{% url 'add_room' %}"><span class="button-plus">＋</span> Add room</a>
+</section>
+<section class="panel layout-preview">
+  <div class="panel-heading"><div><div class="eyebrow">YOUR HOSTEL LAYOUT</div><h2>25 rooms · 5 shared spaces</h2></div><span class="layout-preview-badge">100 BEDS</span></div>
+  <div class="mini-floorplan" aria-label="Hostel layout preview">
+    {% for room in rooms %}<div class="mini-room {% if room.available_beds %}mini-room-open{% else %}mini-room-full{% endif %}"><span>{{ room.number }}</span><small>{{ room.available_beds }} free</small></div>{% endfor %}
+  </div>
+  <div class="mini-facilities">{% for space in spaces %}<span>{{ space.icon }} {{ space.name }}</span>{% endfor %}</div>
+</section>
+<section class="room-card-grid">
+  {% for room in rooms %}
+    <article class="room-card">
+      <div class="room-card-top"><div class="room-card-number">ROOM <strong>{{ room.number }}</strong></div>{% if room.available_beds %}<span class="status-pill status-open">{{ room.available_beds }} bed{% if room.available_beds != 1 %}s{% endif %} free</span>{% elif room.pending_beds %}<span class="status-pill status-pending">Requests pending</span>{% else %}<span class="status-pill status-full">Full</span>{% endif %}</div>
+      <div class="room-card-type">{{ room.get_room_type_display }}</div>
+      <div class="room-card-bottom"><div><strong>{{ room.occupied_beds }}<span> / {{ room.capacity }}</span></strong><small>beds occupied</small></div><div class="room-price">{% if room.monthly_fee %}₹{{ room.monthly_fee|floatformat:0 }}<small>/ student / month</small>{% else %}<small>Fee to be set</small>{% endif %}</div></div>
+      <div class="capacity-track capacity-track-large"><span style="width:{% widthratio room.occupied_beds room.capacity 100 %}%"></span></div>
+      {% if room.pending_beds %}<p class="room-pending-note">{{ room.pending_beds }} bed{% if room.pending_beds != 1 %}s{% endif %} held for review</p>{% endif %}
+      {% if room.residents.all %}
+        <div class="room-residents"><span>RESIDENTS</span>{% for resident in room.residents.all %}{% if resident.is_active %}<div class="room-resident-row"><span class="avatar avatar-color-{{ forloop.counter|add:'1' }}">{{ resident.name|slice:":1"|upper }}</span><strong>{{ resident.name }}</strong><small>{{ resident.student_id }}</small></div>{% endif %}{% endfor %}</div>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="panel empty-rooms"><div class="empty-state"><span class="empty-icon">▦</span><strong>Let’s make room</strong><p>Add your first room to start assigning beds to residents.</p><a class="button button-dark button-small" href="{% url 'add_room' %}">Add first room</a></div></div>
+  {% endfor %}
+</section>
+<section class="panel facility-panel">
+  <div class="panel-heading"><div><div class="eyebrow">SHARED SPACES</div><h2>Everything beyond the bedroom.</h2></div></div>
+  <div class="facility-grid">{% for space in spaces %}<article class="facility-card"><span>{{ space.icon }}</span><strong>{{ space.name }}</strong><small>{{ space.description }}</small></article>{% endfor %}</div>
+</section>
+{% endblock %}
