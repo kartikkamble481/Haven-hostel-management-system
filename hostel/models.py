@@ -127,11 +127,6 @@ class BookingPayment(models.Model):
         (50, "50% now, balance at check-in"),
         (100, "100% now"),
     ]
-    PAYMENT_METHOD_CHOICES = [
-        ("online", "Online UPI"),
-        ("cashfree", "Cashfree UPI checkout"),
-        ("cash", "Cash at hostel"),
-    ]
     STATUS_SUBMITTED = "submitted"
     STATUS_VERIFIED = "verified"
     STATUS_REJECTED = "rejected"
@@ -153,14 +148,6 @@ class BookingPayment(models.Model):
     amount = models.DecimalField(max_digits=9, decimal_places=2)
     payment_percent = models.PositiveSmallIntegerField(choices=PAYMENT_PERCENT_CHOICES, default=100)
     amount_paid = models.DecimalField(max_digits=9, decimal_places=2, default=0)
-    payment_method = models.CharField(
-        max_length=10,
-        choices=PAYMENT_METHOD_CHOICES,
-        default="online",
-    )
-    gateway_order_id = models.CharField(max_length=100, unique=True, blank=True, null=True)
-    gateway_payment_id = models.CharField(max_length=100, unique=True, blank=True, null=True)
-    gateway_session_id = models.CharField(max_length=512, blank=True, default="")
     balance_paid = models.DecimalField(max_digits=9, decimal_places=2, default=0)
     balance_paid_on = models.DateField(null=True, blank=True)
     balance_paid_by = models.ForeignKey(
@@ -170,7 +157,7 @@ class BookingPayment(models.Model):
         blank=True,
         related_name="recorded_hostel_balances",
     )
-    transaction_reference = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    transaction_reference = models.CharField(max_length=100, unique=True)
     is_renewal = models.BooleanField(default=False)
     checkout_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_SUBMITTED)

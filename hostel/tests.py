@@ -13,7 +13,7 @@ from django.utils import timezone
 from .dates import add_calendar_months
 from .forms import PaymentForm, ResidentForm
 from .models import BookingPayment, BookingRequest, HostelSpace, Resident, Room
-from .payment_utils import amount_for_payment, build_upi_uri, create_upi_payment_uri
+from .payment_utils import amount_for_payment, build_upi_uri
 
 
 class HostelWorkflowTests(TestCase):
@@ -140,9 +140,7 @@ class HostelWorkflowTests(TestCase):
         response = self.client.get(reverse("pay_room_fee", args=[room.pk]))
 
         self.assertContains(response, "UPI ID is not configured yet.")
-        self.assertContains(response, "Debit card")
         self.assertNotContains(response, "Submit payment reference")
-        self.assertNotContains(response, "Open UPI app")
         self.assertFalse(BookingRequest.objects.filter(student_id="QR001").exists())
 
     def test_new_rooms_default_to_four_beds(self):
@@ -168,12 +166,6 @@ class HostelWorkflowTests(TestCase):
 
         qr_page = self.client.get(reverse("pay_room_fee", args=[room.pk]))
         self.assertTrue(qr_page.context["qr_data_uri"].startswith("data:image/svg+xml;base64,"))
-        self.assertTrue(qr_page.context["upi_payment_uri"].startswith("upi://pay?"))
-        self.assertContains(qr_page, "Google Pay")
-        self.assertContains(qr_page, "PhonePe")
-        self.assertContains(qr_page, "Paytm")
-        self.assertContains(qr_page, "Open UPI app")
-        self.assertContains(qr_page, "Debit card")
         self.assertContains(qr_page, "₹10687.50")
 
         response = self.client.post(reverse("pay_room_fee", args=[room.pk]), {
@@ -243,15 +235,6 @@ class HostelWorkflowTests(TestCase):
         self.assertEqual(query["pn"], ["Haven Hostel"])
         self.assertEqual(query["am"], ["10687.50"])
         self.assertEqual(query["cu"], ["INR"])
-
-    @override_settings(HOSTEL_UPI_ID="haven@upi", HOSTEL_PAYEE_NAME="Haven Hostel")
-    def test_upi_payment_uri_is_available_for_supported_payment_apps(self):
-        uri = create_upi_payment_uri(Decimal("8500.00"), "Room 101 stay")
-
-        query = parse_qs(urlparse(uri).query)
-        self.assertEqual(urlparse(uri).scheme, "upi")
-        self.assertEqual(query["pa"], ["haven@upi"])
-        self.assertEqual(query["am"], ["8500.00"])
 
     def test_admin_verification_confirms_room_and_sends_receipt(self):
         room = Room.objects.create(number="T106", capacity=1, monthly_fee="8500.00")

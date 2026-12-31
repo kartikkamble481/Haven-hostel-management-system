@@ -26,20 +26,13 @@ def build_upi_uri(upi_id: str, payee_name: str, amount: Decimal, note: str) -> s
     return f"upi://pay?{parameters}"
 
 
-def create_upi_payment_uri(amount: Decimal, note: str) -> str:
+def create_upi_qr_data_uri(amount: Decimal, note: str) -> str:
     upi_id = settings.HOSTEL_UPI_ID.strip()
     if not upi_id:
         return ""
-    return build_upi_uri(upi_id, settings.HOSTEL_PAYEE_NAME, amount, note)
-
-
-def create_upi_qr_data_uri(amount: Decimal, note: str) -> str:
-    payment_uri = create_upi_payment_uri(amount, note)
-    if not payment_uri:
-        return ""
 
     image = qrcode.make(
-        payment_uri,
+        build_upi_uri(upi_id, settings.HOSTEL_PAYEE_NAME, amount, note),
         image_factory=qrcode.image.svg.SvgPathImage,
     )
     stream = BytesIO()

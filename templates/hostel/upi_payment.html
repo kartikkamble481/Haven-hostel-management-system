@@ -20,16 +20,10 @@
     </aside>
     <div class="panel upi-instructions">
       {% if qr_data_uri %}
-        <h2>Pay by QR or UPI app.</h2>
-        <p class="payment-step-intro">Use Google Pay, PhonePe, Paytm, or another UPI app.</p>
-        <div class="upi-qr-wrap"><img src="{{ qr_data_uri }}" alt="Hostel UPI payment QR code for ₹{{ amount_due|floatformat:2 }}"></div>
-        <div class="upi-app-options" aria-label="Supported UPI apps">
-          <span>Google Pay</span><span>PhonePe</span><span>Paytm</span><span>Other UPI apps</span>
-        </div>
-        <a class="button button-outline upi-open-app" href="{{ upi_payment_uri }}">Open UPI app <span>↗</span></a>
-        <h2>After paying, submit your reference.</h2>
+        <div class="upi-qr-wrap"><img src="{{ qr_data_uri }}" alt="Hostel UPI payment QR code"></div>
+        <h2>Scan, pay, then enter your reference.</h2>
         <ol class="upi-steps">
-          <li>Scan the QR or open your UPI app and pay exactly <strong>₹{{ amount_due|floatformat:2 }}</strong>.</li>
+          <li>Scan the hostel QR and pay exactly <strong>₹{{ amount_due|floatformat:2 }}</strong>.</li>
           <li>Copy the UPI transaction ID / UTR from your payment receipt.</li>
         </ol>
         <form method="post" class="upi-reference-form">
@@ -45,10 +39,6 @@
       {% else %}
         <div class="upi-qr-pending"><span>₹</span><h2>UPI ID is not configured yet.</h2><p>A working payment QR needs the hostel's recipient UPI ID. Set the <code>HOSTEL_UPI_ID</code> environment variable before accepting payments. No payment or booking will be marked successful until the transaction is verified.</p></div>
       {% endif %}
-      <div class="card-payment-unavailable">
-        <strong>Debit card</strong>
-        <span>Card payments need a configured payment gateway. For now, pay by UPI QR or a supported UPI app.</span>
-      </div>
     </div>
   </div>
   <a class="text-link payment-back-link" href="{% url 'request_room' room.pk %}">← Change details or fee plan</a>

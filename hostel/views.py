@@ -16,7 +16,7 @@ from .forms import BookingRequestForm, FeePlanForm, PaymentForm, ResidentForm, R
 from .dates import add_calendar_months
 from .models import BookingPayment, BookingRequest, HostelSpace, Payment, Resident, Room
 from .notifications import send_admin_payment_alert
-from .payment_utils import amount_for_payment, create_upi_payment_uri, create_upi_qr_data_uri
+from .payment_utils import amount_for_payment, create_upi_qr_data_uri
 
 
 logger = logging.getLogger(__name__)
@@ -235,9 +235,10 @@ def pay_room_fee(request, room_id):
         return redirect("request_room", room_id=room.pk)
     amount_due = amount_for_payment(selected_offer["total"], selected_percent)
     balance_due = selected_offer["total"] - amount_due
-    payment_note = f"Haven Hostel Room {room.number} {selected_offer['months']} month stay"
-    upi_payment_uri = create_upi_payment_uri(amount_due, payment_note)
-    qr_data_uri = create_upi_qr_data_uri(amount_due, payment_note)
+    qr_data_uri = create_upi_qr_data_uri(
+        amount_due,
+        f"Haven Hostel Room {room.number} {selected_offer['months']} month stay",
+    )
 
     reference_form = UPIReferenceForm(request.POST or None)
     if request.method == "POST":
@@ -315,7 +316,6 @@ def pay_room_fee(request, room_id):
         "balance_due": balance_due,
         "payment_percent": selected_percent,
         "reference_form": reference_form,
-        "upi_payment_uri": upi_payment_uri,
         "qr_data_uri": qr_data_uri,
     })
 
@@ -491,9 +491,10 @@ def renewal_qr_payment(request, token):
 
     amount_due = amount_for_payment(selected_offer["total"], selected_percent)
     balance_due = selected_offer["total"] - amount_due
-    payment_note = f"Haven Hostel Room {room.number} {selected_months} month renewal"
-    upi_payment_uri = create_upi_payment_uri(amount_due, payment_note)
-    qr_data_uri = create_upi_qr_data_uri(amount_due, payment_note)
+    qr_data_uri = create_upi_qr_data_uri(
+        amount_due,
+        f"Haven Hostel Room {room.number} {selected_months} month renewal",
+    )
     reference_form = UPIReferenceForm(request.POST or None)
     if request.method == "POST":
         if not qr_data_uri:
@@ -567,7 +568,6 @@ def renewal_qr_payment(request, token):
         "balance_due": balance_due,
         "payment_percent": selected_percent,
         "reference_form": reference_form,
-        "upi_payment_uri": upi_payment_uri,
         "qr_data_uri": qr_data_uri,
     })
 
